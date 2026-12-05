@@ -69,12 +69,26 @@ function recordClick(deliveryId) {
   }).catch(() => {});
 }
 
+// 알림 클릭으로 가야 할 화면을 남겨둔다 (앱이 이미 열려 있을 때 postMessage가 유실되는 경우 대비).
+// 앱은 다시 화면에 보일 때 이 값을 읽어 이동하고 지운다 (src/App.tsx SwNavigateHandler)
+const PENDING_NAV_CACHE = "mitl-pending-nav";
+const PENDING_NAV_KEY = "/__pending-nav";
+
+function savePendingNav(url) {
+  return caches.open(PENDING_NAV_CACHE).then((cache) =>
+    cache.put(PENDING_NAV_KEY, new Response(JSON.stringify({ url, at: Date.now() }), {
+      headers: { "Content-Type": "application/json" },
+    }))
+  ).catch(() => {});
+}
+
 function openTarget(targetUrl) {
-  return self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+  return self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (clients) => {
     for (const client of clients) {
       if (client.url.includes(self.location.origin) && "focus" in client) {
+        await savePendingNav(targetUrl);
         client.postMessage({ type: "navigate", url: targetUrl });
-        return client.focus();
+        return client.focus().catch(() => {});
       }
     }
     return self.clients.openWindow(targetUrl);

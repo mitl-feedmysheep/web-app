@@ -128,6 +128,13 @@ function TodayPrayerPage() {
     }
   };
 
+  /** 알림으로 바로 들어와 앱 안 이전 화면이 없으면 기도 탭으로 */
+  const goBack = () => {
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+    if (idx > 0) navigate(-1);
+    else navigate("/prayers", { replace: true });
+  };
+
   if (loading) {
     return (
       <div className="flex min-h-[60dvh] items-center justify-center">
@@ -142,7 +149,7 @@ function TodayPrayerPage() {
   return (
     <div className="space-y-6 px-4 py-6 pb-10">
       <div className="flex items-center gap-2">
-        <button onClick={() => navigate(-1)} className="-ml-1 p-1" aria-label="뒤로">
+        <button onClick={goBack} className="-ml-1 p-1" aria-label="뒤로">
           <ArrowLeft className="h-5 w-5" />
         </button>
         <div>

@@ -66,12 +66,62 @@ function PushClickTracker() {
   return null;
 }
 
+const PENDING_NAV_CACHE = "mitl-pending-nav";
+const PENDING_NAV_KEY = "/__pending-nav";
+/** 이보다 오래된 이동 요청은 무시 (지난 알림 클릭으로 엉뚱하게 이동하지 않도록) */
+const PENDING_NAV_MAX_AGE_MS = 2 * 60 * 1000;
+
+/**
+ * 앱이 이미 열려 있을 때 알림을 누르면 서비스워커가 이동할 주소를 보낸다.
+ * 1) postMessage로 바로 받거나
+ * 2) iOS 홈 화면 앱처럼 백그라운드에서 돌아오며 메시지가 유실되면, 다시 보일 때 서비스워커가 남겨둔 주소를 읽어 이동한다.
+ * 같은 주소(알림마다 고유한 pd 포함)로 두 번 이동하지 않는다.
+ */
 function SwNavigateHandler() {
   const navigate = useNavigate();
   useEffect(() => {
-    (window as Window & { __swNavigate?: (url: string) => void }).__swNavigate = navigate;
+    if (!("serviceWorker" in navigator)) return;
+    let lastUrl: string | null = null;
+
+    const go = (url: string) => {
+      if (!url || url === lastUrl) return;
+      lastUrl = url;
+      navigate(url);
+    };
+
+    const consumePending = async () => {
+      try {
+        const cache = await caches.open(PENDING_NAV_CACHE);
+        const res = await cache.match(PENDING_NAV_KEY);
+        if (!res) return;
+        await cache.delete(PENDING_NAV_KEY);
+        const { url, at } = (await res.json()) as { url?: string; at?: number };
+        if (url && at && Date.now() - at < PENDING_NAV_MAX_AGE_MS) go(url);
+      } catch {
+        // Cache API를 못 쓰면 postMessage에만 의존
+      }
+    };
+
+    const onMessage = (event: MessageEvent) => {
+      if (event.data?.type === "navigate" && event.data.url) {
+        go(event.data.url);
+        caches.open(PENDING_NAV_CACHE).then((c) => c.delete(PENDING_NAV_KEY)).catch(() => {});
+      }
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") consumePending();
+    };
+
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", consumePending);
+    window.addEventListener("pageshow", consumePending);
+    consumePending();
     return () => {
-      delete (window as Window & { __swNavigate?: (url: string) => void }).__swNavigate;
+      navigator.serviceWorker.removeEventListener("message", onMessage);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", consumePending);
+      window.removeEventListener("pageshow", consumePending);
     };
   }, [navigate]);
   return null;
