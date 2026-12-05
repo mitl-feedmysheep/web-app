@@ -55,7 +55,14 @@ function NotificationSettingsPage() {
       if (checked) {
         const success = await subscribe();
         setSubscribed(success);
-        if (success) toast.success("알림이 활성화됐어요.");
+        if (success) {
+          // 서버가 모든 알림을 기본으로 켜므로(직접 끈 알림 제외) 실제 상태를 다시 읽는다
+          const topics = await pushApi.getTopics().catch(() => [] as string[]);
+          setPrayerEnabled(topics.includes("PRAYER"));
+          setReadingEnabled(topics.includes("READING"));
+          setIntercessionEnabled(topics.includes("INTERCESSION"));
+          toast.success("알림이 활성화됐어요.");
+        }
         else toast.error("알림 권한이 거부되었습니다.");
       } else {
         await unsubscribe();
