@@ -2,12 +2,19 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Heart, Loader2, CheckCircle2, Circle, Plus, Pin, Pencil } from "lucide-react";
+import { Heart, Loader2, CheckCircle2, Circle, Plus, Pin, Pencil, Check } from "lucide-react";
 import { prayersApi, ApiError } from "@/lib/api";
 import { toast } from "sonner";
 import { cn, parseServerDateTime } from "@/lib/utils";
 import type { MyPrayer } from "@/types";
 import MyPrayerSheet from "./MyPrayerSheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+} from "@/components/ui/sheet";
 
 type FilterType = "all" | "praying" | "answered";
 
@@ -19,6 +26,11 @@ function PrayerPage() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<{ id: string; prayerRequest: string } | null>(null);
   const [highlightId, setHighlightId] = useState<string | null>(null);
+  const [checkingId, setCheckingId] = useState<string | null>(null);
+  /** 방금 "오늘 기도했어요"를 누른 카드에만 확인 문구를 보여준다 */
+  const [justChecked, setJustChecked] = useState<JustChecked | null>(null);
+  /** 응답 체크 시 돌아보기 시트 */
+  const [answeredSummary, setAnsweredSummary] = useState<MyPrayer | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const deepLinkHandled = useRef(false);
 
@@ -98,6 +110,7 @@ function PrayerPage() {
 
       try {
         await prayersApi.updateAnswered(prayer.id, newValue);
+        if (newValue) setAnsweredSummary(prayer);
       } catch (err) {
         setPrayers((prev) =>
           prev.map((p) =>
@@ -113,6 +126,72 @@ function PrayerPage() {
     },
     []
   );
+
+  const handleTogglePrayed = useCallback(async (prayer: MyPrayer) => {
+    const today = todayKst();
+    setCheckingId(prayer.id);
+
+    if (prayer.prayedToday) {
+      // 오늘 체크 취소
+      setJustChecked((prev) => (prev?.id === prayer.id ? null : prev));
+      setPrayers((prev) =>
+        prev.map((p) =>
+          p.id === prayer.id
+            ? {
+                ...p,
+                prayedToday: false,
+                prayCount: Math.max(0, p.prayCount - 1),
+                recentPrayedDates: p.recentPrayedDates.filter((d) => d !== today),
+              }
+            : p
+        )
+      );
+      try {
+        await prayersApi.unmarkPrayed(prayer.id);
+      } catch (err) {
+        setPrayers((prev) => prev.map((p) => (p.id === prayer.id ? prayer : p)));
+        toast.error(err instanceof ApiError ? err.message : "취소하지 못했습니다.");
+      } finally {
+        setCheckingId(null);
+      }
+      return;
+    }
+
+    setPrayers((prev) =>
+      prev.map((p) =>
+        p.id === prayer.id
+          ? {
+              ...p,
+              prayedToday: true,
+              prayCount: p.prayCount + 1,
+              recentPrayedDates: [...p.recentPrayedDates, today],
+            }
+          : p
+      )
+    );
+    try {
+      const result = await prayersApi.markPrayed(prayer.id);
+      setPrayers((prev) =>
+        prev.map((p) =>
+          p.id === prayer.id
+            ? {
+                ...p,
+                prayedToday: true,
+                prayingDays: result.prayingDays,
+                prayCount: result.prayCount,
+                recentPrayedDates: result.recentPrayedDates,
+              }
+            : p
+        )
+      );
+      setJustChecked({ id: prayer.id, prayingDays: result.prayingDays, prayCount: result.prayCount });
+    } catch (err) {
+      setPrayers((prev) => prev.map((p) => (p.id === prayer.id ? prayer : p)));
+      toast.error(err instanceof ApiError ? err.message : "체크하지 못했습니다.");
+    } finally {
+      setCheckingId(null);
+    }
+  }, []);
 
   const filteredPrayers = prayers.filter((p) => {
     if (filter === "praying") return !p.isAnswered;
@@ -194,6 +273,9 @@ function PrayerPage() {
                     toggling={togglingId === prayer.id}
                     highlighted={highlightId === prayer.id}
                     onToggle={handleToggleAnswered}
+                    checking={checkingId === prayer.id}
+                    justChecked={justChecked?.id === prayer.id ? justChecked : null}
+                    onTogglePrayed={handleTogglePrayed}
                     onEdit={openEdit}
                   />
                 ))}
@@ -213,6 +295,9 @@ function PrayerPage() {
                     toggling={togglingId === prayer.id}
                     highlighted={highlightId === prayer.id}
                     onToggle={handleToggleAnswered}
+                    checking={checkingId === prayer.id}
+                    justChecked={justChecked?.id === prayer.id ? justChecked : null}
+                    onTogglePrayed={handleTogglePrayed}
                   />
                 ))}
               </div>
@@ -227,6 +312,8 @@ function PrayerPage() {
         editing={editing}
         onSaved={load}
       />
+
+      <AnsweredSheet prayer={answeredSummary} onClose={() => setAnsweredSummary(null)} />
     </div>
   );
 }
@@ -237,11 +324,17 @@ function PrayerCard({
   highlighted,
   onToggle,
   onEdit,
+  checking,
+  justChecked,
+  onTogglePrayed,
 }: {
   prayer: MyPrayer;
   toggling: boolean;
   highlighted?: boolean;
   onToggle: (prayer: MyPrayer) => void;
+  checking: boolean;
+  justChecked: JustChecked | null;
+  onTogglePrayed: (prayer: MyPrayer) => void;
   /** 나의 기도만 수정 가능 */
   onEdit?: (prayer: MyPrayer) => void;
 }) {
@@ -288,6 +381,14 @@ function PrayerCard({
             {context && (
               <p className="text-xs text-muted-foreground/70">{context}</p>
             )}
+            {!prayer.isAnswered && (
+              <PrayerProgress
+                prayer={prayer}
+                checking={checking}
+                justChecked={justChecked}
+                onTogglePrayed={onTogglePrayed}
+              />
+            )}
           </div>
           {onEdit && (
             <button
@@ -301,6 +402,130 @@ function PrayerCard({
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+interface JustChecked {
+  id: string;
+  prayingDays: number;
+  prayCount: number;
+}
+
+/** KST 기준 오늘 (YYYY-MM-DD) */
+function todayKst(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
+}
+
+/** KST 기준 오늘부터 거슬러 n일 (오래된 날 → 오늘 순, YYYY-MM-DD) */
+function lastKstDates(n: number): string[] {
+  const [y, m, d] = todayKst().split("-").map(Number);
+  return Array.from({ length: n }, (_, i) => {
+    const date = new Date(Date.UTC(y, m - 1, d - (n - 1 - i)));
+    return date.toISOString().slice(0, 10);
+  });
+}
+
+function shorten(text: string, max = 10): string {
+  return text.length > max ? `${text.slice(0, max)}…` : text;
+}
+
+/** 끝 글자 받침에 맞춰 조사 선택 (을/를, 이/가). 한글이 아니면 "을(를)" 형태 */
+function josa(text: string, withBatchim: string, withoutBatchim: string): string {
+  const last = text.trim().replace(/[…\s.,!?~]+$/, "").slice(-1);
+  const code = last.charCodeAt(0) - 0xac00;
+  if (code < 0 || code > 11171) return `${withBatchim}(${withoutBatchim})`;
+  return code % 28 === 0 ? withoutBatchim : withBatchim;
+}
+
+const RECENT_DAYS = 7;
+
+function PrayerProgress({
+  prayer,
+  checking,
+  justChecked,
+  onTogglePrayed,
+}: {
+  prayer: MyPrayer;
+  checking: boolean;
+  justChecked: JustChecked | null;
+  onTogglePrayed: (prayer: MyPrayer) => void;
+}) {
+  // 작성일 이전 날짜는 그리지 않는다 (작성 3일째면 점 3개)
+  const dates = lastKstDates(Math.min(RECENT_DAYS, Math.max(1, prayer.prayingDays)));
+  const prayed = new Set(prayer.recentPrayedDates);
+
+  return (
+    <div className="space-y-2 pt-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1" aria-label={`최근 ${dates.length}일 중 ${dates.filter((d) => prayed.has(d)).length}일 기도`}>
+          {dates.map((d) => (
+            <span
+              key={d}
+              className={cn(
+                "h-2 w-2 rounded-full",
+                prayed.has(d) ? "bg-primary" : "bg-muted-foreground/20"
+              )}
+            />
+          ))}
+        </div>
+        <span className="text-[11px] text-muted-foreground">{prayer.prayingDays}일째 기도 중</span>
+      </div>
+
+      <Button
+        size="sm"
+        variant={prayer.prayedToday ? "default" : "outline"}
+        disabled={checking}
+        onClick={() => onTogglePrayed(prayer)}
+        className="h-8 w-full gap-1 rounded-full text-xs"
+      >
+        {prayer.prayedToday ? (
+          <>
+            <Check className="h-3.5 w-3.5" />
+            오늘 기도했어요
+          </>
+        ) : (
+          "🙏 오늘 기도했어요"
+        )}
+      </Button>
+
+      {justChecked && prayer.prayedToday && (
+        <div className="text-center animate-in fade-in slide-in-from-top-1 duration-300">
+          <p className="text-xs font-medium text-primary">
+            ✓ 오늘도 '{shorten(prayer.prayerRequest)}'{josa(prayer.prayerRequest.slice(0, 10), "을", "를")} 맡겨드렸어요
+          </p>
+          <p className="text-[11px] text-muted-foreground">
+            ({justChecked.prayingDays}일째 · {justChecked.prayCount}번째 기도)
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AnsweredSheet({ prayer, onClose }: { prayer: MyPrayer | null; onClose: () => void }) {
+  return (
+    <Sheet open={prayer !== null} onOpenChange={(o) => !o && onClose()}>
+      <SheetContent side="bottom" showCloseButton={false} className="rounded-t-2xl pb-10">
+        {prayer && (
+          <SheetHeader className="items-center pt-4 pb-4">
+            <div className="mb-2 text-4xl">🎉</div>
+            <SheetTitle className="text-center text-lg">
+              '{shorten(prayer.prayerRequest, 14)}'{josa(prayer.prayerRequest.slice(0, 14), "이", "가")} 응답됐어요
+            </SheetTitle>
+            <SheetDescription className="text-center leading-relaxed">
+              {prayer.prayCount > 0
+                ? `${prayer.prayingDays}일 동안 ${prayer.prayCount}번 기도했어요`
+                : `${prayer.prayingDays}일 동안 품어온 기도였어요`}
+            </SheetDescription>
+          </SheetHeader>
+        )}
+        <div className="px-4">
+          <Button onClick={onClose} className="w-full">
+            감사해요
+          </Button>
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 }
 

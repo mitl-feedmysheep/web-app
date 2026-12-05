@@ -201,6 +201,20 @@ export interface MyPrayer {
   createdAt: string;
   /** MY: 나의 기도(직접 작성), GATHERING: 모임 기도제목 */
   source: "MY" | "GATHERING";
+  /** 기도제목 작성일부터 며칠째 (작성일 = 1일째) */
+  prayingDays: number;
+  /** 본인 누적 기도 횟수 */
+  prayCount: number;
+  /** 오늘 기도 체크 여부 */
+  prayedToday: boolean;
+  /** 최근 7일(오늘 포함) 중 기도한 날짜 (YYYY-MM-DD, KST) */
+  recentPrayedDates: string[];
+}
+
+export interface PrayedResult {
+  prayingDays: number;
+  prayCount: number;
+  recentPrayedDates: string[];
 }
 
 export interface SignupRequest {

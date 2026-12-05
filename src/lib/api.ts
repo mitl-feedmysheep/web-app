@@ -28,6 +28,7 @@ import type {
   UpdateSermonNoteRequest,
   User,
   MyPrayer,
+  PrayedResult,
 } from "@/types";
 import { checkAndHandleJwtExpired } from "./auth-handler";
 
@@ -469,6 +470,14 @@ export const prayersApi = {
 
   delete: (prayerId: string) =>
     authedFetch<void>(`/prayers/${prayerId}`, { method: "DELETE" }),
+
+  /** 내 기도제목에 오늘 기도했다고 체크 (하루 1회) */
+  markPrayed: (prayerId: string) =>
+    authedFetch<PrayedResult>(`/prayers/${prayerId}/prayed`, { method: "POST" }),
+
+  /** 오늘 기도 체크 취소 */
+  unmarkPrayed: (prayerId: string) =>
+    authedFetch<void>(`/prayers/${prayerId}/prayed`, { method: "DELETE" }),
 };
 
 export const mediaApi = {
