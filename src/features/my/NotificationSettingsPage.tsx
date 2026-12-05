@@ -180,7 +180,7 @@ function NotificationSettingsPage() {
                 <div className="flex-1">
                   <p className="text-sm font-semibold">기도제목 매일 알림</p>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    매일 오전 9시, 이번 주 나의 기도제목을 알려드려요.
+                    주일을 제외한 매일 오전 9시, 나의 기도제목을 알려드려요.
                   </p>
                 </div>
                 <Switch
@@ -200,7 +200,7 @@ function NotificationSettingsPage() {
                 <div className="flex-1">
                   <p className="text-sm font-semibold">함께 기도 알림</p>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    매일 저녁 8시, 오늘 함께 기도할 소그룹원을 알려드려요.
+                    주일을 제외한 매일 저녁 8시, 함께 기도할 소그룹원을 알려드려요.
                   </p>
                 </div>
                 <Switch
@@ -221,7 +221,7 @@ function NotificationSettingsPage() {
                   <p className="text-sm font-semibold">성경읽기 매일 알림</p>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     {readingAvailable
-                      ? "매일 오전 8시, 오늘 읽을 성경 분량을 알려드려요."
+                      ? "성경 읽는 날 오전 8시, 오늘 읽을 분량을 알려드려요."
                       : "부서에 성경읽기 플랜이 없어요."}
                   </p>
                 </div>

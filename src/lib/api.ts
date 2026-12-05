@@ -713,6 +713,10 @@ export const pushApi = {
   getTopics: () =>
     authedFetch<string[]>("/push/topics"),
 
+  /** 배포 시 일괄로 켜졌고 지금도 켜져 있는 알림 (새로 추가된 알림 안내용) */
+  getAutoEnabledTopics: () =>
+    authedFetch<string[]>("/push/topics/auto-enabled"),
+
   subscribeTopic: (topic: string) =>
     authedFetch<void>(`/push/topics/${topic}`, { method: "POST" }),
 
