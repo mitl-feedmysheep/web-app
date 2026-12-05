@@ -17,6 +17,7 @@ import GroupDetailPage from "@/features/group/GroupDetailPage";
 import GatheringDetailPage from "@/features/gathering/GatheringDetailPage";
 import CreateGatheringPage from "@/features/gathering/CreateGatheringPage";
 import PrayerPage from "@/features/prayer/PrayerPage";
+import TodayPrayerPage from "@/features/prayer/TodayPrayerPage";
 import MyPage from "@/features/my/MyPage";
 import AccountPage from "@/features/my/AccountPage";
 import ChangePasswordPage from "@/features/my/ChangePasswordPage";
@@ -108,6 +109,7 @@ function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/groups" element={<GroupListPage />} />
             <Route path="/prayers" element={<PrayerPage />} />
+            <Route path="/prayers/today" element={<TodayPrayerPage />} />
             <Route path="/sermon-notes" element={<SermonNotesPage />} />
             <Route path="/sermon-notes/create" element={<CreateSermonNotePage />} />
             <Route path="/sermon-notes/:id" element={<SermonNoteDetailPage />} />

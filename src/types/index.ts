@@ -209,6 +209,27 @@ export interface MyPrayer {
   prayedToday: boolean;
   /** 최근 7일(오늘 포함) 중 기도한 날짜 (YYYY-MM-DD, KST) */
   recentPrayedDates: string[];
+  /** 함께 기도한 사람 이름 (본인 제외, 최근에 기도한 사람 먼저) */
+  supporterNames: string[];
+}
+
+/** 오늘의 기도 - 함께 기도할 소그룹원 (targets[0]이 오늘의 사람) */
+export interface TodayPrayer {
+  date: string;
+  weekStart: string;
+  weekEnd: string;
+  todayMemberId: string | null;
+  targets: TodayPrayerTarget[];
+  prayedCount: number;
+}
+
+export interface TodayPrayerTarget {
+  memberId: string;
+  name: string;
+  groupName: string;
+  gatheringDate: string;
+  prayedToday: boolean;
+  prayers: Array<{ id: string; prayerRequest: string; description: string | null }>;
 }
 
 export interface PrayedResult {

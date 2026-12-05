@@ -29,6 +29,7 @@ import type {
   User,
   MyPrayer,
   PrayedResult,
+  TodayPrayer,
 } from "@/types";
 import { checkAndHandleJwtExpired } from "./auth-handler";
 
@@ -478,6 +479,17 @@ export const prayersApi = {
   /** 오늘 기도 체크 취소 */
   unmarkPrayed: (prayerId: string) =>
     authedFetch<void>(`/prayers/${prayerId}/prayed`, { method: "DELETE" }),
+
+  /** 오늘의 기도: 이번 주(일~토) 모임 기도제목이 있는 소그룹원 (targets[0]이 오늘의 사람) */
+  getToday: () => authedFetch<TodayPrayer>("/prayers/today"),
+
+  /** 소그룹원 한 명을 위해 오늘 기도함 (사람당 하루 1번) */
+  prayFor: (memberId: string) =>
+    authedFetch<void>(`/prayers/today/members/${memberId}/prayed`, { method: "POST" }),
+
+  /** 소그룹원을 위한 오늘 기도 취소 */
+  unprayFor: (memberId: string) =>
+    authedFetch<void>(`/prayers/today/members/${memberId}/prayed`, { method: "DELETE" }),
 };
 
 export const mediaApi = {

@@ -13,7 +13,7 @@ import { pushApi, readingApi } from "@/lib/api";
 import { toast } from "sonner";
 
 /**
- * 처음 알림을 허용한 사람은 기도/성경읽기 알림도 기본으로 켠다.
+ * 처음 알림을 허용한 사람은 기도/함께 기도/성경읽기 알림도 기본으로 켠다.
  * 성경읽기는 소속 부서에 통독 계획이 있을 때만 켠다.
  * 토픽 등록이 실패해도 기기 구독은 이미 성공했으므로 흐름을 막지 않는다.
  */
@@ -23,7 +23,7 @@ async function enableDefaultTopics() {
     ? await readingApi.getStatus(departmentId).catch(() => false)
     : false;
 
-  const topics = ["PRAYER", ...(hasReadingPlan ? ["READING"] : [])];
+  const topics = ["PRAYER", "INTERCESSION", ...(hasReadingPlan ? ["READING"] : [])];
   await Promise.all(topics.map((t) => pushApi.subscribeTopic(t).catch(() => {})));
 }
 

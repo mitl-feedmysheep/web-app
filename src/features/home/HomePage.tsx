@@ -8,6 +8,7 @@ import MyPrayerCard, { MyPrayerEmptyCard } from "./MyPrayerCard";
 import SendMessageModal from "./SendMessageModal";
 import MemberSearchModal from "./MemberSearchModal";
 import MiniCalendar from "./MiniCalendar";
+import TodayPrayerBanner from "@/features/prayer/TodayPrayerBanner";
 
 interface BirthdayMember {
   memberId: string;
@@ -197,6 +198,7 @@ function HomePage() {
             </button>
           </div>
         </div>
+        <TodayPrayerBanner className="mt-2" />
         {homeSummary && homeSummary.myPrayers?.length > 0 && (
           <div className="mt-2">
             <MyPrayerCard prayers={homeSummary.myPrayers} totalCount={homeSummary.myPrayerCount} />

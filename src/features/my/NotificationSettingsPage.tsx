@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Bell, BookOpen, BookMarked } from "lucide-react";
+import { ArrowLeft, Bell, BookOpen, BookMarked, HandHeart } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { isSupported, getPermission, getSubscription, subscribe, unsubscribe } from "@/lib/push";
@@ -11,6 +11,8 @@ function NotificationSettingsPage() {
   const [subscribed, setSubscribed] = useState(false);
   const [prayerEnabled, setPrayerEnabled] = useState(false);
   const [readingEnabled, setReadingEnabled] = useState(false);
+  const [intercessionEnabled, setIntercessionEnabled] = useState(false);
+  const [intercessionLoading, setIntercessionLoading] = useState(false);
   const [readingAvailable, setReadingAvailable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [prayerLoading, setPrayerLoading] = useState(false);
@@ -36,6 +38,7 @@ function NotificationSettingsPage() {
         setSubscribed(sub !== null);
         setPrayerEnabled(topics.includes("PRAYER"));
         setReadingEnabled(topics.includes("READING"));
+        setIntercessionEnabled(topics.includes("INTERCESSION"));
         setReadingAvailable(hasReadingPlan);
       })
       .finally(() => setLoading(false));
@@ -59,6 +62,7 @@ function NotificationSettingsPage() {
         setSubscribed(false);
         setPrayerEnabled(false);
         setReadingEnabled(false);
+        setIntercessionEnabled(false);
         toast.success("알림이 비활성화됐어요.");
       }
     } catch (e) {
@@ -84,6 +88,25 @@ function NotificationSettingsPage() {
       toast.error("기도제목 알림 설정 중 오류가 발생했습니다.");
     } finally {
       setPrayerLoading(false);
+    }
+  };
+
+  const handleIntercessionToggle = async (checked: boolean) => {
+    setIntercessionLoading(true);
+    try {
+      if (checked) {
+        await pushApi.subscribeTopic("INTERCESSION");
+        setIntercessionEnabled(true);
+        toast.success("함께 기도 알림이 활성화됐어요.");
+      } else {
+        await pushApi.unsubscribeTopic("INTERCESSION");
+        setIntercessionEnabled(false);
+        toast.success("함께 기도 알림이 비활성화됐어요.");
+      }
+    } catch {
+      toast.error("함께 기도 알림 설정 중 오류가 발생했습니다.");
+    } finally {
+      setIntercessionLoading(false);
     }
   };
 
@@ -158,6 +181,26 @@ function NotificationSettingsPage() {
                   onCheckedChange={handlePrayerToggle}
                   disabled={prayerLoading || !subscribed}
                   aria-label="기도제목 매일 알림"
+                />
+              </div>
+            </div>
+
+            <div className={`rounded-2xl border bg-card shadow-sm overflow-hidden transition-opacity ${!subscribed ? "opacity-40 pointer-events-none" : ""}`}>
+              <div className="flex items-center gap-4 px-4 py-4">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10">
+                  <HandHeart className="h-5 w-5 text-primary" />
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm font-semibold">함께 기도 알림</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    매일 저녁 8시, 오늘 함께 기도할 소그룹원을 알려드려요.
+                  </p>
+                </div>
+                <Switch
+                  checked={intercessionEnabled}
+                  onCheckedChange={handleIntercessionToggle}
+                  disabled={intercessionLoading || !subscribed}
+                  aria-label="함께 기도 알림"
                 />
               </div>
             </div>

@@ -40,6 +40,7 @@ const API_BASE = (() => {
 function tagFor(data) {
   if (data.type === "DAILY_PRAYER") return "mitl-daily-prayer";
   if (data.type === "DAILY_READING") return "mitl-daily-reading";
+  if (data.type === "DAILY_INTERCESSION") return "mitl-daily-intercession";
   if (data.type) return "mitl-notification";
   // type이 없는 구버전 payload 호환
   return data.url?.startsWith("/reading") ? "mitl-daily-reading" : data.url === "/" ? "mitl-daily-prayer" : "mitl-notification";

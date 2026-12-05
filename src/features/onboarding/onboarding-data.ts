@@ -36,6 +36,7 @@ const HomeAnnouncementSlide = () => HomeSlide({ section: "announcement" });
 const HomeBirthdaySlide = () => HomeSlide({ section: "birthday" });
 const PrayerListSlide = () => PrayerSlide({ section: "list" });
 const PrayerWriteSlide = () => PrayerSlide({ section: "write" });
+const PrayerTodaySlide = () => PrayerSlide({ section: "today" });
 
 export const ONBOARDING_SLIDES: OnboardingSlideData[] = [
   {
@@ -104,6 +105,15 @@ export const ONBOARDING_SLIDES: OnboardingSlideData[] = [
     hasHighlight: true,
     tooltipPosition: "bottom",
     tooltipText: "🙏 나의 모든 기도제목을 모아볼 수 있어요. 응답된 기도를 돌아보며 하나님의 역사하심과 발자취를 느껴보아요",
+    activeTab: "/prayers",
+    activeTabLabel: "기도",
+  },
+  {
+    id: "prayer-today",
+    MockComponent: PrayerTodaySlide,
+    hasHighlight: true,
+    tooltipPosition: "bottom",
+    tooltipText: "🤝 오늘의 기도에서 이번 주 모임에서 나눈 소그룹원의 기도제목을 보고 함께 기도해요. [기도했어요]를 누르면 그분께 전해지고, 내 기도제목에도 누가 함께 기도했는지 보여요",
     activeTab: "/prayers",
     activeTabLabel: "기도",
   },

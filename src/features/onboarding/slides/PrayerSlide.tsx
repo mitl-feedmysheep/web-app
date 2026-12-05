@@ -1,4 +1,4 @@
-import { CheckCircle2, Circle, Pencil, Pin, Plus } from "lucide-react";
+import { CheckCircle2, ChevronRight, Circle, HandHeart, Pencil, Pin, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
 import MockBottomNav from "../MockBottomNav";
@@ -34,15 +34,15 @@ const MOCK_PRAYERS = [
 ];
 
 interface PrayerSlideProps {
-  /** list: 기도제목 목록 강조, write: "직접 쓰기" 버튼 강조 (오버레이는 첫 data-highlight 하나만 사용) */
-  section?: "list" | "write";
+  /** list: 기도제목 목록 강조, write: "직접 쓰기" 버튼 강조, today: 오늘의 기도 카드 강조 (오버레이는 첫 data-highlight 하나만 사용) */
+  section?: "list" | "write" | "today";
 }
 
 function PrayerSlide({ section = "list" }: PrayerSlideProps) {
   const total = MOCK_PRAYERS.length + 1;
   const prayingCount = MOCK_PRAYERS.filter((p) => !p.isAnswered).length + 1;
   const answeredCount = MOCK_PRAYERS.filter((p) => p.isAnswered).length;
-  const hl = (target: "list" | "write") => (section === target ? { "data-highlight": "" } : {});
+  const hl = (target: "list" | "write" | "today") => (section === target ? { "data-highlight": "" } : {});
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-background">
@@ -63,6 +63,21 @@ function PrayerSlide({ section = "list" }: PrayerSlideProps) {
             <p className="mt-1 text-[9.5px] leading-relaxed text-muted-foreground/70">
               그들이 부르기 전에 내가 응답하겠고 그들이 말을 마치기 전에 내가 들을 것이며 (이사야 65:24)
             </p>
+          </div>
+
+          {/* 오늘의 기도 카드 (TodayPrayerBanner 모양) */}
+          <div
+            className="flex w-full items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 px-3 py-2.5"
+            {...hl("today")}
+          >
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10">
+              <HandHeart className="h-4 w-4 text-primary" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs font-semibold text-primary">오늘의 기도</span>
+              <span className="block truncate text-sm font-medium">오늘은 민수님을 위해 기도해요</span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" />
           </div>
 
           {/* 필터 + 목록 */}
