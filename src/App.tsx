@@ -34,6 +34,8 @@ import CreateSermonNotePage from "@/features/sermon-notes/CreateSermonNotePage";
 import SermonNoteDetailPage from "@/features/sermon-notes/SermonNoteDetailPage";
 import AnnouncementsPage from "@/features/announcements/AnnouncementsPage";
 import AnnouncementDetailPage from "@/features/announcements/AnnouncementDetailPage";
+import AppNoticeListPage from "@/features/app-notices/AppNoticeListPage";
+import AppNoticeDetailPage from "@/features/app-notices/AppNoticeDetailPage";
 import BulletinDetailPage from "@/features/bulletins/BulletinDetailPage";
 import ReadingTodayPage from "@/features/reading/ReadingTodayPage";
 import ReadingProgressPage from "@/features/reading/ReadingProgressPage";
@@ -170,6 +172,8 @@ function App() {
             <Route path="/my/department" element={<SelectDepartmentPage />} />
             <Route path="/my/notifications" element={<NotificationSettingsPage />} />
             <Route path="/my/report" element={<ReportListPage />} />
+            <Route path="/my/app-notices" element={<AppNoticeListPage />} />
+            <Route path="/my/app-notices/:id" element={<AppNoticeDetailPage />} />
             <Route path="/my/report/new" element={<ReportCreatePage />} />
             <Route path="/my/report/:reportId" element={<ReportDetailPage />} />
             <Route path="/messages" element={<MessagesPage />} />

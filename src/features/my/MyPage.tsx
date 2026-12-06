@@ -23,12 +23,14 @@ import {
   Loader2,
   CircleHelp,
   MessageSquareWarning,
+  Megaphone,
 } from "lucide-react";
 import { authApi, membersApi } from "@/lib/api";
 import { unsubscribe as pushUnsubscribe } from "@/lib/push";
 import type { User } from "@/types";
 import OnboardingModal from "@/features/onboarding/OnboardingModal";
 import { useOnboarding } from "@/features/onboarding/useOnboarding";
+import { useAppNotice } from "@/features/app-notices/app-notice-context";
 
 function MyPage() {
   const navigate = useNavigate();
@@ -36,6 +38,7 @@ function MyPage() {
   const [loading, setLoading] = useState(true);
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
   const { isOpen: onboardingOpen, open: openOnboarding, close: closeOnboarding } = useOnboarding();
+  const { unreadCount: noticeUnreadCount } = useAppNotice();
 
   useEffect(() => {
     const load = async () => {
@@ -77,6 +80,7 @@ function MyPage() {
     { icon: Building2, label: "부서 전환", onClick: () => navigate("/my/department") },
     { icon: Bell, label: "알림 설정", onClick: () => navigate("/my/notifications") },
     { icon: MessageSquareWarning, label: "버그 신고 · 기능 요청 · 질문사항", onClick: () => navigate("/my/report") },
+    { icon: Megaphone, label: "업데이트 소식", onClick: () => navigate("/my/app-notices"), dot: noticeUnreadCount > 0 },
     { icon: CircleHelp, label: "앱 사용법 보기", onClick: openOnboarding },
   ];
 
@@ -103,7 +107,7 @@ function MyPage() {
 
       <Card className="border-0 shadow-md shadow-primary/5">
         <CardContent className="p-0">
-          {MENU_ITEMS.map(({ icon: Icon, label, onClick }, index) => (
+          {MENU_ITEMS.map(({ icon: Icon, label, onClick, dot }, index) => (
             <div key={label}>
               <button
                 onClick={onClick}
@@ -112,6 +116,9 @@ function MyPage() {
                 <Icon className="h-5 w-5 shrink-0 text-muted-foreground" />
                 <span className="min-w-0 flex-1 text-left text-sm font-medium">
                   {label}
+                  {dot && (
+                    <span aria-label="새 소식" className="ml-1.5 inline-block h-1.5 w-1.5 -translate-y-1.5 rounded-full bg-red-500" />
+                  )}
                 </span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
               </button>

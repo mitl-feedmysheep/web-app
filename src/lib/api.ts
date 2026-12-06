@@ -668,6 +668,46 @@ export const announcementsApi = {
     ),
 };
 
+export interface AppNoticeItem {
+  id: string;
+  title: string;
+  isPopup: boolean;
+  publishedAt: string;
+  isRead: boolean;
+}
+
+export interface AppNoticeDetail {
+  id: string;
+  title: string;
+  body: string;
+  publishedAt: string;
+}
+
+export interface AppNoticeStatus {
+  popup: AppNoticeDetail | null;
+  unreadCount: number;
+}
+
+export type AppNoticeReadAction = "POPUP_CLOSED" | "POPUP_DETAIL" | "DETAIL";
+
+/** 업데이트 소식 (운영자가 모든 사용자에게 보내는 앱 공지) */
+export const appNoticesApi = {
+  getList: () => authedFetch<AppNoticeItem[]>("/app-notices"),
+
+  getStatus: () => authedFetch<AppNoticeStatus>("/app-notices/status"),
+
+  getById: (id: string) => authedFetch<AppNoticeDetail>(`/app-notices/${id}`),
+
+  markRead: (id: string, action: AppNoticeReadAction) =>
+    authedFetch<void>(`/app-notices/${id}/read`, {
+      method: "POST",
+      body: JSON.stringify({ action }),
+    }),
+
+  markAllRead: () =>
+    authedFetch<void>("/app-notices/read-all", { method: "POST" }),
+};
+
 export const readingApi = {
   getStatus: (departmentId: string) =>
     authedFetch<boolean>(`/departments/${departmentId}/reading-plan/status`),

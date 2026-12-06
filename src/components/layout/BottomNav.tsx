@@ -1,6 +1,7 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { Home, Users, Heart, BookOpen, User } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAppNotice } from "@/features/app-notices/app-notice-context";
 
 function getGroupLabel(): string {
   const name = localStorage.getItem("departmentName");
@@ -20,6 +21,7 @@ function BottomNav() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const groupLabel = getGroupLabel();
+  const { unreadCount: noticeUnreadCount } = useAppNotice();
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border/40 bg-background/95 backdrop-blur-md">
@@ -47,6 +49,12 @@ function BottomNav() {
                 strokeWidth={isActive ? 2.5 : 2}
               />
               <span className="text-[11px] font-medium">{displayLabel}</span>
+              {path === "/my" && noticeUnreadCount > 0 && (
+                <span
+                  aria-label="새 업데이트 소식"
+                  className="absolute top-0.5 left-1/2 ml-2 h-2 w-2 rounded-full bg-red-500"
+                />
+              )}
             </button>
           );
         })}
