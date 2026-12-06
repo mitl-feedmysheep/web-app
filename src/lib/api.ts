@@ -1,4 +1,5 @@
 import type {
+  AbsenceReasonType,
   Church,
   CreateGatheringRequest,
   CreateSermonNoteRequest,
@@ -343,6 +344,21 @@ export const gatheringsApi = {
   ) =>
     authedFetch<GatheringResponse>(`/gatherings/${gatheringId}`, {
       method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+
+  /** 결석 사유 저장 (리더/부리더만). 둘 다 비우면 삭제, 메모만 있으면 기타로 저장 */
+  updateAbsenceReason: (
+    gatheringId: string,
+    groupMemberId: string,
+    payload: { reasonType: AbsenceReasonType | null; memo: string | null }
+  ) =>
+    authedFetch<{
+      gatheringMemberId: string;
+      absenceReasonType: AbsenceReasonType | null;
+      absenceMemo: string | null;
+    }>(`/gatherings/${gatheringId}/groupMember/${groupMemberId}/absence-reason`, {
+      method: "PUT",
       body: JSON.stringify(payload),
     }),
 

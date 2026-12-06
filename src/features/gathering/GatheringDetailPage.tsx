@@ -38,6 +38,8 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import type { GatheringDetail, GatheringMember, User, EducationProgram, EducationProgress } from "@/types";
 import Lightbox from "@/components/Lightbox";
+import AbsenceSection from "./AbsenceSection";
+import AbsenceReasonSheet from "./AbsenceReasonSheet";
 
 function GatheringDetailPage() {
   const { groupId, gatheringId } = useParams<{
@@ -73,6 +75,7 @@ function GatheringDetailPage() {
   const [deletingMediaId, setDeletingMediaId] = useState<string | null>(null);
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+  const [absenceTarget, setAbsenceTarget] = useState<GatheringMember | null>(null);
 
   const isLeader = myInfo?.role === "LEADER";
   const canEdit =
@@ -668,7 +671,38 @@ function GatheringDetailPage() {
             />
             </div>
           ))}
+
+          {/* ── 결석 사유 (리더/부리더만) ── */}
+          {canEdit && (
+            <div className="pt-3">
+              <AbsenceSection
+                members={gathering.gatheringMembers}
+                disabled={updatingMemberId !== null}
+                onSelect={setAbsenceTarget}
+              />
+            </div>
+          )}
         </div>
+      )}
+
+      {canEdit && gatheringId && (
+        <AbsenceReasonSheet
+          gatheringId={gatheringId}
+          member={absenceTarget}
+          onOpenChange={(open) => !open && setAbsenceTarget(null)}
+          onSaved={(groupMemberId, absenceReasonType, absenceMemo) => {
+            setGathering((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    gatheringMembers: prev.gatheringMembers.map((m) =>
+                      m.groupMemberId === groupMemberId ? { ...m, absenceReasonType, absenceMemo } : m
+                    ),
+                  }
+                : prev
+            );
+          }}
+        />
       )}
 
       {/* ── Prayer View ── */}
@@ -832,6 +866,10 @@ function MemberCard({
           [type === "worship"
             ? "worshipAttendance"
             : "gatheringAttendance"]: value,
+          // 모임 참석으로 바뀌면 서버에서 결석 사유를 지운다
+          ...(type === "gathering" && value
+            ? { absenceReasonType: null, absenceMemo: null }
+            : {}),
         });
       } catch (err) {
         toast.error(

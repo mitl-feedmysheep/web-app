@@ -170,6 +170,8 @@ export interface GatheringDetail {
   }>;
 }
 
+export type AbsenceReasonType = "WORK" | "TRAVEL" | "SICK" | "EXAM" | "FAMILY" | "ETC";
+
 export interface GatheringMember {
   memberId: string;
   groupMemberId: string;
@@ -178,6 +180,10 @@ export interface GatheringMember {
   role?: string;
   worshipAttendance: boolean;
   gatheringAttendance: boolean;
+  /** 모임 결석 사유 유형 (리더/부리더에게만 내려옴) */
+  absenceReasonType?: AbsenceReasonType | null;
+  /** 모임 결석 사유 메모 (리더/부리더에게만 내려옴) */
+  absenceMemo?: string | null;
   story: string;
   goal?: string;
   prayerTopics?: string;
