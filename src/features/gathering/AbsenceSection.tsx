@@ -40,7 +40,7 @@ export default function AbsenceSection({ members, disabled, onSelect }: AbsenceS
                   <span className="flex min-w-0 flex-col">
                     <span className="text-sm font-semibold">{m.name}</span>
                     {m.absenceMemo && (
-                      <span className="truncate text-xs text-muted-foreground">{m.absenceMemo}</span>
+                      <span className="mt-0.5 truncate text-[13px] text-amber-700">{m.absenceMemo}</span>
                     )}
                   </span>
                 </span>
