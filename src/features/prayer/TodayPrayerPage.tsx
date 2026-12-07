@@ -199,7 +199,7 @@ function TodayPrayerPage() {
               <ul className="space-y-2">
                 {focus.prayers.map((p) => (
                   <li key={p.id} className="rounded-lg bg-background/80 px-3 py-2">
-                    <p className="text-sm font-medium leading-snug">{p.prayerRequest}</p>
+                    <p className="whitespace-pre-wrap break-words text-sm font-medium leading-snug">{p.prayerRequest}</p>
                     {p.description && (
                       <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{p.description}</p>
                     )}
@@ -256,9 +256,9 @@ function TodayPrayerPage() {
           </div>
           <div className="space-y-2">
             {myPrayers.map((p) => (
-              <div key={p.id} className="flex items-center gap-3 rounded-xl bg-accent/60 px-3 py-2.5">
+              <div key={p.id} className="flex items-start gap-3 rounded-xl bg-accent/60 px-3 py-2.5">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{p.prayerRequest}</p>
+                  <p className="whitespace-pre-wrap break-words text-sm font-medium leading-snug">{p.prayerRequest}</p>
                   <p className="text-[11px] text-muted-foreground">
                     {p.prayedToday
                       ? `오늘도 '${shorten(p.prayerRequest, 8)}'${josa(p.prayerRequest.slice(0, 8), "을", "를")} 맡겨드렸어요`
@@ -321,7 +321,7 @@ function TodayPrayerPage() {
                   {t.prayers.map((p) => (
                     <li key={p.id} className="flex gap-1.5 text-xs text-muted-foreground">
                       <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-muted-foreground/50" />
-                      <span className="line-clamp-2">{p.prayerRequest}</span>
+                      <span className="min-w-0 whitespace-pre-wrap break-words">{p.prayerRequest}</span>
                     </li>
                   ))}
                 </ul>
