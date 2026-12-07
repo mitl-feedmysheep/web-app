@@ -53,6 +53,9 @@ export default function ReadingProgressPage() {
   const scheduledSet = new Set(
     (progress?.scheduledDates ?? []).map((d) => d.slice(0, 10))
   );
+  const skipReasonMap = new Map(
+    (progress?.skipDates ?? []).map((s) => [s.date.slice(0, 10), s.reason])
+  );
 
   const today = new Date();
   const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
@@ -151,6 +154,11 @@ export default function ReadingProgressPage() {
           <span className="flex items-center gap-1">
             <span className="inline-block h-3 w-3 rounded-full bg-orange-200 dark:bg-orange-900/50" /> 미완독
           </span>
+          {skipReasonMap.size > 0 && (
+            <span className="flex items-center gap-1">
+              <span className="inline-block h-3 w-3 rounded-full border-[1.5px] border-dashed border-muted-foreground/60" /> 쉬는 날
+            </span>
+          )}
         </div>
 
         <div className="grid grid-cols-7 text-center">
@@ -165,6 +173,8 @@ export default function ReadingProgressPage() {
               const isScheduled = scheduledSet.has(dateStr);
               const isMissed = isScheduled && !isCompleted;
               const isToday = dateStr === todayStr;
+              const skipReason = skipReasonMap.get(dateStr);
+              const isSkip = skipReason !== undefined;
               const isClickable = isScheduled;
 
               return (
@@ -172,11 +182,15 @@ export default function ReadingProgressPage() {
                   key={dateStr}
                   type="button"
                   disabled={!isClickable}
+                  title={isSkip ? `쉬는 날 · ${skipReason}` : undefined}
+                  aria-label={isSkip ? `${day}일 쉬는 날 (${skipReason})` : undefined}
                   onClick={() => isClickable && handleDayClick(dateStr)}
                   className={`mx-auto my-0.5 flex h-8 w-8 items-center justify-center rounded-full text-[13px] transition-colors
                     ${isCompleted ? "bg-primary text-primary-foreground font-semibold" : ""}
                     ${isMissed && !isToday ? "bg-orange-100 text-orange-500 dark:bg-orange-950/40 dark:text-orange-400" : ""}
+                    ${isSkip ? "border-[1.5px] border-dashed text-muted-foreground " + (isToday ? "border-primary" : "border-muted-foreground/50") : ""}
                     ${isToday && !isCompleted ? "ring-2 ring-primary text-primary font-semibold" : ""}
+                    ${isToday && isSkip ? "ring-offset-2 ring-offset-background" : ""}
                     ${isClickable ? "cursor-pointer hover:opacity-80 active:scale-95" : "cursor-default"}
                   `}
                 >

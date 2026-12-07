@@ -385,4 +385,12 @@ export interface MyReadingProgress {
   streak: number;
   completedDates: string[];
   scheduledDates: string[];
+  /** 운영 기간 중 적용되는 교회 쉬는 날 */
+  skipDates?: { date: string; reason: string }[];
+  /** 오늘이 쉬는 날이면 사유 */
+  todaySkipReason?: string | null;
+  /** 오늘 이후 첫 읽는 날 (없으면 null) */
+  nextReadingDate?: string | null;
+  /** nextReadingDate의 일차 (없으면 0) */
+  nextDayNumber?: number;
 }

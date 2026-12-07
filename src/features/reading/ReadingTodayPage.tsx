@@ -5,6 +5,56 @@ import { toast } from "sonner";
 import { readingApi } from "@/lib/api";
 import type { TodayReading, MyReadingProgress } from "@/types";
 
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+function localDateStr(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** "YYYY-MM-DD" → "2월 10일 (수)" */
+function formatMonthDay(dateStr: string): string {
+  const [y, m, d] = dateStr.slice(0, 10).split("-").map(Number);
+  const dow = new Date(y, m - 1, d).getDay();
+  return `${m}월 ${d}일 (${WEEKDAYS[dow]})`;
+}
+
+/** 이전/다음 읽는 날 이동 바 */
+function DateNavBar({
+  label,
+  prevDate,
+  nextDate,
+  onMove,
+}: {
+  label: string;
+  prevDate: string | null;
+  nextDate: string | null;
+  onMove: (date: string) => void;
+}) {
+  return (
+    <div className="flex items-center justify-between rounded-xl border px-1 py-1">
+      <button
+        type="button"
+        disabled={!prevDate}
+        onClick={() => prevDate && onMove(prevDate)}
+        aria-label="이전 읽는 날"
+        className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted disabled:opacity-30 disabled:hover:bg-transparent"
+      >
+        <ChevronLeft className="h-5 w-5" />
+      </button>
+      <p className="text-sm font-semibold">{label}</p>
+      <button
+        type="button"
+        disabled={!nextDate}
+        onClick={() => nextDate && onMove(nextDate)}
+        aria-label="다음 읽는 날"
+        className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted disabled:opacity-30 disabled:hover:bg-transparent"
+      >
+        <ChevronRight className="h-5 w-5" />
+      </button>
+    </div>
+  );
+}
+
 function MediaImage({ url }: { url: string }) {
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState(false);
@@ -75,6 +125,7 @@ export default function ReadingTodayPage() {
   const [enabled, setEnabled] = useState(true);
   const [todayCount, setTodayCount] = useState<number | null>(null);
   const [progress, setProgress] = useState<MyReadingProgress | null>(null);
+  const [progressLoaded, setProgressLoaded] = useState(false);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const dateParam = searchParams.get("date");
@@ -95,10 +146,6 @@ export default function ReadingTodayPage() {
       ]);
       setReading(data);
       setTodayCount(count);
-      // 오늘 분량이 없으면 쉬는 날인지, 통독 일정이 끝났는지 구분하기 위해 진도 조회
-      if (!data && !dateParam) {
-        setProgress(await readingApi.getMyProgress(departmentId).catch(() => null));
-      }
     } catch {
       setReading(null);
     } finally {
@@ -107,6 +154,32 @@ export default function ReadingTodayPage() {
   }, [departmentId, dateParam]);
 
   useEffect(() => { load(); }, [load]);
+
+  // 진도: 쉬는 날 안내 + 이전/다음 읽는 날 이동에 사용 (날짜를 옮겨도 다시 부르지 않음)
+  useEffect(() => {
+    if (!departmentId) return;
+    readingApi.getMyProgress(departmentId)
+      .then(setProgress)
+      .catch(() => setProgress(null))
+      .finally(() => setProgressLoaded(true));
+  }, [departmentId]);
+
+  const todayStr = localDateStr(new Date());
+  const currentDate = dateParam ?? todayStr;
+  const scheduled = (progress?.scheduledDates ?? []).map((d) => d.slice(0, 10));
+  const prevDate = [...scheduled].reverse().find((d) => d < currentDate) ?? null;
+  const nextDate = scheduled.find((d) => d > currentDate && d <= todayStr) ?? null;
+
+  const moveToDate = (date: string) => {
+    navigate(date === todayStr ? "/reading" : `/reading?date=${date}`, { replace: true });
+  };
+
+  // 날짜 이동은 replace라서, 뒤로가기는 이 화면에 들어오기 전 화면(홈/내 진도)으로 간다
+  const goBack = () => {
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+    if (idx > 0) navigate(-1);
+    else navigate(dateParam ? "/reading/progress" : "/");
+  };
 
   const handleToggle = async () => {
     if (!reading || toggling) return;
@@ -157,6 +230,14 @@ export default function ReadingTodayPage() {
     );
   }
 
+  if (!reading && !dateParam && !progressLoaded) {
+    return (
+      <div className="flex min-h-[60dvh] items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-primary" />
+      </div>
+    );
+  }
+
   if (!reading) {
     const totalDays = progress?.totalDays ?? 0;
     const scheduledCount = progress?.scheduledDates.length ?? 0;
@@ -197,12 +278,47 @@ export default function ReadingTodayPage() {
               {missedCount > 0 ? "놓친 날 체크하러 가기" : "내 진도 보기"}
             </button>
           </div>
+        ) : !dateParam && progress ? (
+          <div className="space-y-4">
+            {prevDate && (
+              <DateNavBar label={`오늘 · ${formatMonthDay(todayStr)}`} prevDate={prevDate} nextDate={null} onMove={moveToDate} />
+            )}
+            <div className="flex min-h-[45dvh] flex-col items-center justify-center gap-2 text-center">
+              <BookMarked className="h-10 w-10 text-muted-foreground/40" />
+              {progress.todaySkipReason && (
+                <span className="mt-1 rounded-full border border-primary/20 bg-primary/5 px-2.5 py-0.5 text-xs font-semibold text-primary">
+                  {progress.todaySkipReason}
+                </span>
+              )}
+              <p className="text-base font-bold">오늘은 쉬는 날이에요 🙌</p>
+              {progress.nextReadingDate && (
+                <p className="text-sm text-muted-foreground">
+                  {formatMonthDay(progress.nextReadingDate)}{" "}
+                  <span className="font-semibold text-primary">{progress.nextDayNumber}일차</span>부터 이어서 읽어요.
+                </p>
+              )}
+              {missedCount > 0 && (
+                <div className="mt-4 flex w-full flex-col items-center gap-3 rounded-xl border bg-card px-4 py-4">
+                  <p className="text-sm text-muted-foreground">
+                    아직 체크하지 않은 날이 <span className="font-semibold text-orange-500">{missedCount}일</span> 있어요.
+                    <br />
+                    쉬는 날에 밀린 분량을 읽어보는 건 어때요?
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => navigate("/reading/progress")}
+                    className="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground active:scale-95 transition-transform"
+                  >
+                    놓친 날 체크하러 가기
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
         ) : (
           <div className="flex min-h-[50dvh] flex-col items-center justify-center gap-2 text-center">
             <BookMarked className="h-10 w-10 text-muted-foreground/40" />
-            <p className="text-sm text-muted-foreground">
-              {!dateParam && progress ? "오늘은 쉬는 날이에요 🙌" : "오늘의 읽기 분량이 없습니다."}
-            </p>
+            <p className="text-sm text-muted-foreground">오늘의 읽기 분량이 없습니다.</p>
           </div>
         )}
       </div>
@@ -216,30 +332,38 @@ export default function ReadingTodayPage() {
         <div className="flex items-center gap-1">
           <button
             type="button"
-            onClick={() => navigate(dateParam ? "/reading/progress" : "/")}
+            onClick={goBack}
             className="p-1 -ml-1 text-muted-foreground hover:text-foreground"
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
           <div>
             <h1 className="text-lg font-bold leading-tight">{reading.planTitle ?? "리딩플랜"}</h1>
-            {dateParam && (
+            {dateParam && !progress && (
               <p className="text-xs text-muted-foreground leading-tight">
                 {dateParam.replace(/-/g, ".")}
               </p>
             )}
           </div>
         </div>
-        {!dateParam && (
-          <button
-            type="button"
-            className="flex items-center gap-0.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
-            onClick={() => navigate("/reading/progress")}
-          >
-            📊 내 진도 <ChevronRight className="h-3.5 w-3.5" />
-          </button>
-        )}
+        <button
+          type="button"
+          className="flex items-center gap-0.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+          onClick={() => navigate("/reading/progress")}
+        >
+          📊 내 진도 <ChevronRight className="h-3.5 w-3.5" />
+        </button>
       </div>
+
+      {/* 이전/다음 읽는 날 이동 */}
+      {progress && (prevDate || nextDate || dateParam) && (
+        <DateNavBar
+          label={`${currentDate === todayStr ? "오늘 · " : ""}${formatMonthDay(currentDate)} · ${reading.dayNumber}일차`}
+          prevDate={prevDate}
+          nextDate={nextDate}
+          onMove={moveToDate}
+        />
+      )}
 
       {/* 요약 텍스트 */}
       {reading.description && (
