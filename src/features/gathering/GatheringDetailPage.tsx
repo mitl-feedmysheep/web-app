@@ -829,6 +829,23 @@ function MemberCard({
       : [{ id: "new", value: "" }]
   );
   const [saving, setSaving] = useState(false);
+  const prayerInputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const pendingPrayerFocus = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (pendingPrayerFocus.current === null) return;
+    prayerInputRefs.current[pendingPrayerFocus.current]?.focus();
+    pendingPrayerFocus.current = null;
+  }, [prayerInputs]);
+
+  const insertPrayerInputAfter = (index: number) => {
+    pendingPrayerFocus.current = index + 1;
+    setPrayerInputs((prev) => [
+      ...prev.slice(0, index + 1),
+      { id: "new", value: "" },
+      ...prev.slice(index + 1),
+    ]);
+  };
   const [worshipLoading, setWorshipLoading] = useState(false);
   const [gatheringLoading, setGatheringLoading] = useState(false);
 
@@ -1118,6 +1135,15 @@ function MemberCard({
                               )
                             )
                           }
+                          onKeyDown={(e) => {
+                            if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                            e.preventDefault();
+                            insertPrayerInputAfter(idx);
+                          }}
+                          ref={(el) => {
+                            prayerInputRefs.current[idx] = el;
+                          }}
+                          enterKeyHint="next"
                           placeholder="기도제목을 적어주세요."
                           className="bg-background dark:bg-background text-sm"
                         />
@@ -1133,12 +1159,7 @@ function MemberCard({
                     ))}
                   </div>
                   <button
-                    onClick={() =>
-                      setPrayerInputs((prev) => [
-                        ...prev,
-                        { id: "new", value: "" },
-                      ])
-                    }
+                    onClick={() => insertPrayerInputAfter(prayerInputs.length - 1)}
                     className="mt-2 flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-primary/30 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/5"
                   >
                     <Plus className="h-3.5 w-3.5" />
