@@ -849,6 +849,13 @@ function MemberCard({
       ...prev.slice(index + 1),
     ]);
   };
+  // 붙여넣기 분리 안내. 붙여넣을 땐 키보드가 올라와 있어 상단 토스트가 화면 밖에 뜨므로 목록 바로 아래에 보여준다
+  const [pasteNotice, setPasteNotice] = useState<string | null>(null);
+  const pasteNoticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (pasteNoticeTimer.current) clearTimeout(pasteNoticeTimer.current);
+  }, []);
+
   // 카톡 등에서 "이름 / 1. … / 2. …" 묶음을 붙여넣으면 한 칸에 하나씩 나눠 넣는다
   const handlePrayerPaste = (
     e: React.ClipboardEvent<HTMLInputElement>,
@@ -866,7 +873,9 @@ function MemberCard({
       ...(keepCurrent ? items : items.slice(1)).map((value) => ({ id: "new", value })),
       ...prev.slice(index + 1),
     ]);
-    toast.success(`기도제목 ${items.length}개로 나눠서 넣었어요`);
+    setPasteNotice(`붙여넣은 기도제목을 ${items.length}개로 나눴어요`);
+    if (pasteNoticeTimer.current) clearTimeout(pasteNoticeTimer.current);
+    pasteNoticeTimer.current = setTimeout(() => setPasteNotice(null), 4000);
   };
   const [worshipLoading, setWorshipLoading] = useState(false);
   const [gatheringLoading, setGatheringLoading] = useState(false);
@@ -1189,6 +1198,15 @@ function MemberCard({
                       </div>
                     ))}
                   </div>
+                  {pasteNotice && (
+                    <p
+                      role="status"
+                      className="mt-1.5 flex items-center gap-1 text-xs font-medium text-primary"
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                      {pasteNotice}
+                    </p>
+                  )}
                   <button
                     onClick={() => insertPrayerInputAfter(prayerInputs.length - 1)}
                     className="mt-2 flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-primary/30 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/5"
