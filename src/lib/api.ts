@@ -370,7 +370,7 @@ export const gatheringsApi = {
       gatheringAttendance: boolean;
       story: string | null;
       goal?: string | null;
-      prayers: Array<{ prayerRequest: string; description: string }>;
+      prayers: Array<{ id?: string; prayerRequest: string; description: string }>;
     }
   ) =>
     authedFetch<{

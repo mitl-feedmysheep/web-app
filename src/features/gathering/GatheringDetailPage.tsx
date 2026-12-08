@@ -40,6 +40,7 @@ import type { GatheringDetail, GatheringMember, User, EducationProgram, Educatio
 import Lightbox from "@/components/Lightbox";
 import AbsenceSection from "./AbsenceSection";
 import AbsenceReasonSheet from "./AbsenceReasonSheet";
+import { splitPrayerText } from "@/lib/prayer-split";
 
 function GatheringDetailPage() {
   const { groupId, gatheringId } = useParams<{
@@ -829,6 +830,8 @@ function MemberCard({
       : [{ id: "new", value: "" }]
   );
   const [saving, setSaving] = useState(false);
+  // 완료 버튼 연타 시 리렌더 전에 두 번째 요청이 나가지 않도록 즉시 막는다
+  const savingRef = useRef(false);
   const prayerInputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const pendingPrayerFocus = useRef<number | null>(null);
 
@@ -845,6 +848,25 @@ function MemberCard({
       { id: "new", value: "" },
       ...prev.slice(index + 1),
     ]);
+  };
+  // 카톡 등에서 "이름 / 1. … / 2. …" 묶음을 붙여넣으면 한 칸에 하나씩 나눠 넣는다
+  const handlePrayerPaste = (
+    e: React.ClipboardEvent<HTMLInputElement>,
+    index: number
+  ) => {
+    const items = splitPrayerText(e.clipboardData.getData("text"));
+    if (items.length <= 1) return; // 한 개면 기본 붙여넣기
+    e.preventDefault();
+    const current = prayerInputs[index];
+    const keepCurrent = current.value.trim() !== "";
+    pendingPrayerFocus.current = index + items.length - (keepCurrent ? 0 : 1);
+    setPrayerInputs((prev) => [
+      ...prev.slice(0, index),
+      ...(keepCurrent ? [prev[index]] : [{ ...prev[index], value: items[0] }]),
+      ...(keepCurrent ? items : items.slice(1)).map((value) => ({ id: "new", value })),
+      ...prev.slice(index + 1),
+    ]);
+    toast.success(`기도제목 ${items.length}개로 나눠서 넣었어요`);
   };
   const [worshipLoading, setWorshipLoading] = useState(false);
   const [gatheringLoading, setGatheringLoading] = useState(false);
@@ -876,7 +898,13 @@ function MemberCard({
             type === "gathering" ? value : member.gatheringAttendance,
           story: bulletTextValue(story),
           goal: goal.trim() || null,
-          prayers: buildPrayerPayload(),
+          // 출석 토글은 저장된 기도제목만 그대로 보낸다. 편집 중인 입력값(id 없음)을 보내면
+          // 서버에 새로 생성된 뒤 '완료'에서 또 생성되어 중복이 생겼다.
+          prayers: member.prayers.map((p) => ({
+            id: p.id,
+            prayerRequest: p.prayerRequest,
+            description: p.description ?? "",
+          })),
         });
         onUpdate({
           ...member,
@@ -904,7 +932,6 @@ function MemberCard({
       member,
       story,
       goal,
-      buildPrayerPayload,
       onUpdate,
       onUpdateStart,
       onUpdateEnd,
@@ -923,6 +950,8 @@ function MemberCard({
   };
 
   const handleSave = async () => {
+    if (savingRef.current) return;
+    savingRef.current = true;
     try {
       setSaving(true);
       onUpdateStart();
@@ -955,6 +984,7 @@ function MemberCard({
         err instanceof ApiError ? err.message : "저장에 실패했습니다."
       );
     } finally {
+      savingRef.current = false;
       setSaving(false);
       onUpdateEnd();
     }
@@ -1135,6 +1165,7 @@ function MemberCard({
                               )
                             )
                           }
+                          onPaste={(e) => handlePrayerPaste(e, idx)}
                           onKeyDown={(e) => {
                             if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
                             e.preventDefault();
