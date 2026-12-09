@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { groupsApi, educationApi } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { sortByCouple, chunkByCouple, coupleColorMap } from "@/lib/couple";
 import type { User, Gathering, EducationProgram } from "@/types";
 
 const ROLE_LABELS: Record<string, string> = {
@@ -80,6 +81,10 @@ function GroupDetailPage() {
   const isLeader =
     myInfo?.role === "LEADER" || myInfo?.role === "SUB_LEADER";
 
+  const sortedMembers = sortByCouple(members);
+  const memberChunks = chunkByCouple(sortedMembers);
+  const coupleColors = coupleColorMap(sortedMembers);
+
   const monthOptions = Array.from(
     new Set(gatherings.map((g) => g.date.slice(0, 7)))
   ).sort((a, b) => b.localeCompare(a));
@@ -119,35 +124,48 @@ function GroupDetailPage() {
       </div>
 
       <section className="scrollbar-hide -mx-4 flex gap-3 overflow-x-auto px-4 pt-1 pb-1">
-        {members.map((m) => (
-          <div
-            key={m.id}
-            className="flex flex-shrink-0 flex-col items-center gap-1.5 pt-1"
-          >
-            <Avatar
-              className={cn(
-                "h-12 w-12 bg-primary/10",
-                ROLE_RING[m.role ?? ""]
-              )}
+        {memberChunks.map((chunk) => {
+          const color = chunk.length === 2 ? coupleColors.get(chunk[0].coupleId!) : undefined;
+          const avatars = chunk.map((m) => (
+            <div
+              key={m.id}
+              className="flex flex-shrink-0 flex-col items-center gap-1.5 pt-1"
             >
-              <AvatarFallback className="bg-primary/10 text-xs font-medium text-primary">
-                {m.name.slice(-2)}
-              </AvatarFallback>
-            </Avatar>
-            {m.role && m.role !== "MEMBER" && (
-              <Badge
-                variant="outline"
+              <Avatar
                 className={cn(
-                  "h-4 rounded-full px-1.5 text-[10px]",
-                  m.role === "LEADER" &&
-                    "border-primary/60 text-primary"
+                  "h-12 w-12 bg-primary/10",
+                  ROLE_RING[m.role ?? ""]
                 )}
               >
-                {ROLE_LABELS[m.role] ?? m.role}
-              </Badge>
-            )}
-          </div>
-        ))}
+                <AvatarFallback className="bg-primary/10 text-xs font-medium text-primary">
+                  {m.name.slice(-2)}
+                </AvatarFallback>
+              </Avatar>
+              {m.role && m.role !== "MEMBER" && (
+                <Badge
+                  variant="outline"
+                  className={cn(
+                    "h-4 rounded-full px-1.5 text-[10px]",
+                    m.role === "LEADER" &&
+                      "border-primary/60 text-primary"
+                  )}
+                >
+                  {ROLE_LABELS[m.role] ?? m.role}
+                </Badge>
+              )}
+            </div>
+          ));
+          return color ? (
+            <div
+              key={chunk[0].coupleId!}
+              className={cn("flex flex-shrink-0 gap-2 rounded-2xl px-2 pb-1", color.bg)}
+            >
+              {avatars}
+            </div>
+          ) : (
+            avatars
+          );
+        })}
       </section>
 
       {educationProgram?.id && (

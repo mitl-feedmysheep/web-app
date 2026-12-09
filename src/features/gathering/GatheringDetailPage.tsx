@@ -36,6 +36,7 @@ import {
 import { convertKSTtoUTC, formatWeekFormat, bulletTextValue } from "@/lib/utils";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { sortByCouple, coupleColorMap, type CoupleColor } from "@/lib/couple";
 import type { GatheringDetail, GatheringMember, User, EducationProgram, EducationProgress } from "@/types";
 import Lightbox from "@/components/Lightbox";
 import AbsenceSection from "./AbsenceSection";
@@ -317,6 +318,9 @@ function GatheringDetailPage() {
       </div>
     );
   }
+
+  const sortedMembers = sortByCouple(gathering.gatheringMembers);
+  const coupleColors = coupleColorMap(sortedMembers);
 
   return (
     <div className="space-y-5 px-4 py-4 pb-8">
@@ -604,10 +608,11 @@ function GatheringDetailPage() {
       {/* ── Full View ── */}
       {viewMode === "full" && (
         <div className="space-y-3">
-          {gathering.gatheringMembers.map((member) => (
+          {sortedMembers.map((member) => (
             <div key={member.memberId} id={`member-card-${member.memberId}`}>
             <MemberCard
               member={member}
+              coupleColor={member.coupleId ? coupleColors.get(member.coupleId) : undefined}
               isExpanded={expandedId === member.memberId}
               onToggle={() =>
                 setExpandedId(
@@ -709,10 +714,14 @@ function GatheringDetailPage() {
       {/* ── Prayer View ── */}
       {viewMode === "prayer" && (
         <div className="space-y-3">
-          {gathering.gatheringMembers.map((member) => (
+          {sortedMembers.map((member) => (
             <Card
               key={member.memberId}
-              className="border-0 bg-accent/60 shadow-none"
+              className={cn(
+                "border-0 bg-accent/60 shadow-none",
+                member.coupleId && coupleColors.get(member.coupleId) &&
+                  cn("border-l-4", coupleColors.get(member.coupleId)!.bar)
+              )}
             >
               <CardContent className="py-3">
                 <p className="mb-2 font-semibold">{member.name}</p>
@@ -794,6 +803,8 @@ function AttendanceChip({
 
 interface MemberCardProps {
   member: GatheringMember;
+  /** 배우자가 같은 모임에 있으면 부부 색 */
+  coupleColor?: CoupleColor;
   isExpanded: boolean;
   onToggle: () => void;
   gatheringId: string;
@@ -809,6 +820,7 @@ interface MemberCardProps {
 
 function MemberCard({
   member,
+  coupleColor,
   isExpanded,
   onToggle,
   gatheringId,
@@ -1023,6 +1035,7 @@ function MemberCard({
     <Card
       className={cn(
         "border-0 bg-accent/40 shadow-none transition-opacity",
+        coupleColor && cn("border-l-4", coupleColor.bar),
         globalDisabled && "opacity-50 pointer-events-none"
       )}
     >

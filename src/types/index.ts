@@ -29,6 +29,10 @@ export interface User {
   mbti?: string;
   role?: string;
   isSystemAdmin?: boolean;
+  /** 소그룹 멤버 조회 시: 회원 아이디 (id는 그룹 멤버 아이디) */
+  memberId?: string;
+  /** 소그룹 멤버 조회 시: 부부 연결 아이디 (배우자가 같은 소그룹에 있을 때만) */
+  coupleId?: string | null;
 }
 
 export type ReportType = "BUG" | "FEATURE_REQUEST" | "QUESTION";
@@ -178,6 +182,8 @@ export interface GatheringMember {
   name: string;
   birthday?: string;
   role?: string;
+  /** 부부 연결 아이디 (배우자가 같은 모임에 있을 때만) */
+  coupleId?: string | null;
   worshipAttendance: boolean;
   gatheringAttendance: boolean;
   /** 모임 결석 사유 유형 (리더/부리더에게만 내려옴) */
