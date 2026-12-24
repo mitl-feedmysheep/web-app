@@ -86,7 +86,11 @@ function LoginPage() {
       }
     } catch (err) {
       if (err instanceof ApiError) {
-        setError(err.message || "이메일 또는 비밀번호가 올바르지 않습니다.");
+        setError(
+          err.status === 401
+            ? "이메일 또는 비밀번호가 올바르지 않습니다."
+            : err.message || "로그인에 실패했습니다. 다시 시도해주세요."
+        );
       } else {
         setError("네트워크 오류가 발생했습니다. 다시 시도해주세요.");
       }

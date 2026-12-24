@@ -258,6 +258,7 @@ export interface SignupRequest {
   sex: "M" | "F";
   phone: string;
   address: string;
+  verificationCode: string;
 }
 
 export interface SignupResponse {

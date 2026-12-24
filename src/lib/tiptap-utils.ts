@@ -76,3 +76,13 @@ function collectText(node: TiptapNode): string {
 
   return node.content.map((child) => collectText(child)).join(" ");
 }
+
+/** 사용자가 쓴 글을 HTML로 넣을 때 태그로 해석되지 않게 한다 */
+export function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}

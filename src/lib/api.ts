@@ -196,22 +196,13 @@ export const membersApi = {
       body: JSON.stringify({ currentPassword, newPassword }),
     }),
 
-  changeEmail: (newEmail: string, tokenOverride?: string) =>
-    authedFetch<void>("/members/email/change", {
-      method: "POST",
-      headers: tokenOverride
-        ? { Authorization: tokenOverride }
-        : undefined,
-      body: JSON.stringify({ newEmail }),
-    }),
-
-  completeProvision: (newEmail: string, newPassword: string, tokenOverride?: string) =>
+  completeProvision: (newEmail: string, verificationCode: string, newPassword: string, tokenOverride?: string) =>
     authedFetch<void>("/members/provision/complete", {
       method: "POST",
       headers: tokenOverride
         ? { Authorization: tokenOverride }
         : undefined,
-      body: JSON.stringify({ newEmail, newPassword }),
+      body: JSON.stringify({ newEmail, verificationCode, newPassword }),
     }),
 
   updateMyInfo: (payload: {

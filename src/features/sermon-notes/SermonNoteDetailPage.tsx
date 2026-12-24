@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { sermonNotesApi, ApiError } from "@/lib/api";
 import { generateHTML } from "@tiptap/html";
-import { getSermonNoteRenderExtensions } from "@/lib/tiptap-utils";
+import { escapeHtml, getSermonNoteRenderExtensions } from "@/lib/tiptap-utils";
 import { toast } from "sonner";
 import type { SermonNote } from "@/types";
 
@@ -79,7 +79,7 @@ function SermonNoteDetailPage() {
     // 기존 plain text fallback
     contentHtml = note.content
       .split(/\n/)
-      .map((line) => `<p>${line}</p>`)
+      .map((line) => `<p>${escapeHtml(line)}</p>`)
       .join("");
   }
 

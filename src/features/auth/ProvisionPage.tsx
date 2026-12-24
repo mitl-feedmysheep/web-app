@@ -35,7 +35,11 @@ function ProvisionPage() {
       const savedEmail = localStorage.getItem("provision.email");
       if (savedEmail) setEmail(savedEmail);
       const step = localStorage.getItem("provision.step");
-      const verified = localStorage.getItem("provision.verified") === "true";
+      // 인증코드는 제출할 때 서버에서 다시 확인하므로, 코드가 남아 있을 때만 인증된 것으로 본다
+      const savedCode = localStorage.getItem("provision.code") ?? "";
+      const verified =
+        localStorage.getItem("provision.verified") === "true" && savedCode !== "";
+      if (verified) setCode(savedCode);
       if (step === "code" || verified) setEmailSendOk(true);
       if (verified) setEmailVerifySuccess(true);
     } catch {}
@@ -86,6 +90,7 @@ function ProvisionPage() {
       toast.success("인증에 성공했어요.");
       try {
         localStorage.setItem("provision.verified", "true");
+        localStorage.setItem("provision.code", code.trim());
         localStorage.setItem("provision.step", "confirmed");
       } catch {}
     } catch {
@@ -107,7 +112,7 @@ function ProvisionPage() {
     try {
       // 이메일 변경 + 비밀번호 변경 + is_provisioned = false
       const token = localStorage.getItem("provisionToken") || undefined;
-      await membersApi.completeProvision(email, password, token);
+      await membersApi.completeProvision(email, code.trim(), password, token);
       // 정리
       try {
         localStorage.removeItem("provisionToken");
@@ -115,6 +120,7 @@ function ProvisionPage() {
         localStorage.removeItem("provision.email");
         localStorage.removeItem("provision.step");
         localStorage.removeItem("provision.verified");
+        localStorage.removeItem("provision.code");
       } catch {}
       authApi.logout();
       navigate("/login", { replace: true });
@@ -125,6 +131,17 @@ function ProvisionPage() {
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {
         setEmailError("이미 등록된 이메일입니다.");
+      } else if (e instanceof ApiError && e.status === 400) {
+        // 인증 시간이 지났거나 이미 쓴 코드 → 이메일 인증부터 다시
+        setEmailVerifySuccess(false);
+        setEmailSendOk(false);
+        setCode("");
+        try {
+          localStorage.removeItem("provision.verified");
+          localStorage.removeItem("provision.code");
+          localStorage.removeItem("provision.step");
+        } catch {}
+        toast.error("이메일 인증 시간이 지났어요. 인증을 다시 해주세요.");
       } else {
         toast.error("오류가 발생했습니다. 다시 시도해주세요.");
       }

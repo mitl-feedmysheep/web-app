@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,8 +39,13 @@ function SignupPage() {
   const [gender, setGender] = useLocalStorage<"M" | "F" | "">("signup.gender", "");
   const [phone, setPhone] = useLocalStorage("signup.phone", "");
   const [email, setEmail] = useLocalStorage("signup.email", "");
-  const [password, setPassword] = useLocalStorage("signup.password", "");
-  const [passwordConfirm, setPasswordConfirm] = useLocalStorage("signup.passwordConfirm", "");
+  // 비밀번호는 브라우저에 저장하지 않는다
+  const [password, setPassword] = useState("");
+  const [passwordConfirm, setPasswordConfirm] = useState("");
+  useEffect(() => {
+    localStorage.removeItem("signup.password");
+    localStorage.removeItem("signup.passwordConfirm");
+  }, []);
   const [postcode, setPostcode] = useLocalStorage("signup.postcode", "");
   const [address1, setAddress1] = useLocalStorage("signup.address1", "");
   const [address2, setAddress2] = useLocalStorage("signup.address2", "");
@@ -178,13 +183,27 @@ function SignupPage() {
         sex: gender as "M" | "F",
         phone,
         address: `${postcode} ${address1} ${address2}`.trim(),
+        verificationCode: verificationCode.trim(),
       };
       await authApi.signup(payload);
       clearSignupStorage();
       navigate("/login", { replace: true });
       setTimeout(() => toast.success("회원가입이 완료되었어요! 로그인해주세요."), 0);
-    } catch {
-      toast.error("회원가입에 실패했어요. 다시 시도해주세요.");
+    } catch (error) {
+      const code = (error instanceof ApiError && (error.response as { error?: string })?.error) || "";
+      if (code === "EMAIL_NOT_VERIFIED") {
+        // 인증한 지 오래됐거나 이미 쓴 코드 → 이메일 인증부터 다시
+        setEmailVerifySuccess(false);
+        setEmailSendOk(false);
+        setVerificationCode("");
+        toast.error("이메일 인증 시간이 지났어요. 인증을 다시 해주세요.");
+      } else if (code === "EMAIL_DUPLICATED") {
+        setEmailVerifySuccess(false);
+        setEmailDupError("이미 등록된 이메일입니다.");
+        toast.error("이미 등록된 이메일입니다.");
+      } else {
+        toast.error("회원가입에 실패했어요. 다시 시도해주세요.");
+      }
     } finally {
       setIsLoading(false);
     }
