@@ -75,7 +75,7 @@ function ResetPasswordPage() {
     setStep2Loading(true);
     setStep2Error("");
     try {
-      await authApi.confirmPasswordResetCode(email, verificationCode);
+      await authApi.confirmPasswordResetCode(email, verificationCode.trim());
       toast.success("인증 완료! 새 비밀번호를 설정해주세요.");
       setStep(3);
     } catch (error) {
@@ -117,11 +117,15 @@ function ResetPasswordPage() {
     setStep3Loading(true);
     setPasswordError("");
     try {
-      await authApi.resetPassword(email, newPassword);
+      await authApi.resetPassword(email, verificationCode.trim(), newPassword);
       navigate("/login", { replace: true });
       setTimeout(() => toast.success("비밀번호가 변경되었어요. 로그인해주세요."), 0);
-    } catch {
-      setPasswordError("비밀번호 변경에 실패했습니다. 다시 시도해주세요.");
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 400) {
+        setPasswordError("인증 시간이 지났어요. 뒤로 가서 인증 코드를 다시 받아주세요.");
+      } else {
+        setPasswordError("비밀번호 변경에 실패했습니다. 다시 시도해주세요.");
+      }
     } finally {
       setStep3Loading(false);
     }

@@ -139,10 +139,10 @@ export const authApi = {
       body: JSON.stringify({ email, code, type: "PASSWORD_RESET" }),
     }),
 
-  resetPassword: (email: string, newPassword: string) =>
+  resetPassword: (email: string, code: string, newPassword: string) =>
     authedFetch<void>("/auth/password/reset", {
       method: "POST",
-      body: JSON.stringify({ email, newPassword }),
+      body: JSON.stringify({ email, code, newPassword }),
     }),
 
   signup: (payload: SignupRequest) =>
