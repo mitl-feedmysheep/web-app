@@ -33,6 +33,8 @@ export interface User {
   memberId?: string;
   /** 소그룹 멤버 조회 시: 부부 연결 아이디 (배우자가 같은 소그룹에 있을 때만) */
   coupleId?: string | null;
+  /** 소그룹 내 정보 조회 시: 종료일이 지나 보기만 가능한 소그룹인지 */
+  groupEnded?: boolean | null;
 }
 
 export type ReportType = "BUG" | "FEATURE_REQUEST" | "QUESTION";
@@ -88,8 +90,8 @@ export interface Group {
   description: string;
   churchId: string;
   type: GroupType;
-  startDate: string;
-  endDate: string;
+  startDate: string | null;
+  endDate: string | null;
   groupMemberCount: number;
   imageUrl?: string;
 }

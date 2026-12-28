@@ -80,8 +80,9 @@ function GatheringDetailPage() {
   const [absenceTarget, setAbsenceTarget] = useState<GatheringMember | null>(null);
 
   const isLeader = myInfo?.role === "LEADER";
-  const canEdit =
-    myInfo?.role === "LEADER" || myInfo?.role === "SUB_LEADER";
+  const isAnyLeader = isLeader || myInfo?.role === "SUB_LEADER";
+  // 종료일이 지난 소그룹은 보기만 할 수 있다 (서버에서도 막는다)
+  const canEdit = isAnyLeader && myInfo?.groupEnded !== true;
 
   const toHM = (iso: string) => {
     try {
@@ -679,11 +680,12 @@ function GatheringDetailPage() {
           ))}
 
           {/* ── 결석 사유 (리더/부리더만) ── */}
-          {canEdit && (
+          {isAnyLeader && (
             <div className="pt-3">
               <AbsenceSection
                 members={gathering.gatheringMembers}
                 disabled={updatingMemberId !== null}
+                readOnly={!canEdit}
                 onSelect={setAbsenceTarget}
               />
             </div>

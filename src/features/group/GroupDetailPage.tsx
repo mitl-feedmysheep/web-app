@@ -78,8 +78,10 @@ function GroupDetailPage() {
     load();
   }, [groupId]);
 
-  const isLeader =
-    myInfo?.role === "LEADER" || myInfo?.role === "SUB_LEADER";
+  // 종료일이 지난 소그룹은 보기만 할 수 있다 (서버에서도 막는다)
+  const groupEnded = myInfo?.groupEnded === true;
+  const canEdit =
+    (myInfo?.role === "LEADER" || myInfo?.role === "SUB_LEADER") && !groupEnded;
 
   const sortedMembers = sortByCouple(members);
   const memberChunks = chunkByCouple(sortedMembers);
@@ -112,7 +114,7 @@ function GroupDetailPage() {
           소그룹
         </button>
 
-        {isLeader && (
+        {canEdit && (
           <button
             onClick={() => navigate(`/groups/${groupId}/manage`)}
             className="flex items-center gap-1 text-sm text-primary/70 transition-colors hover:text-primary"
@@ -122,6 +124,12 @@ function GroupDetailPage() {
           </button>
         )}
       </div>
+
+      {groupEnded && (
+        <p className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
+          지난 소그룹이에요. 기록은 볼 수만 있어요.
+        </p>
+      )}
 
       <section className="scrollbar-hide -mx-4 flex gap-3 overflow-x-auto px-4 pt-1 pb-1">
         {memberChunks.map((chunk) => {
@@ -285,7 +293,7 @@ function GroupDetailPage() {
       </section>
 
       <section className="space-y-3">
-        {isLeader && (
+        {canEdit && (
           <Card
             className="cursor-pointer border-dashed border-primary/30 transition-colors hover:bg-primary/5"
             onClick={() => navigate(`/groups/${groupId}/create`)}

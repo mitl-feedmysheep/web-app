@@ -5,11 +5,13 @@ import { absenceReasonLabel, absentMembers } from "./absence";
 interface AbsenceSectionProps {
   members: GatheringMember[];
   disabled?: boolean;
+  /** 지난 소그룹처럼 사유를 볼 수만 있을 때 */
+  readOnly?: boolean;
   onSelect: (member: GatheringMember) => void;
 }
 
 /** 모임 상세 회원 목록 아래, 결석자와 사유 목록 (리더/부리더만) */
-export default function AbsenceSection({ members, disabled, onSelect }: AbsenceSectionProps) {
+export default function AbsenceSection({ members, disabled, readOnly, onSelect }: AbsenceSectionProps) {
   const absentees = absentMembers(members);
   if (absentees.length === 0) return null;
 
@@ -29,9 +31,9 @@ export default function AbsenceSection({ members, disabled, onSelect }: AbsenceS
             <li key={m.groupMemberId} className={i > 0 ? "border-t border-border/60" : undefined}>
               <button
                 type="button"
-                disabled={disabled}
+                disabled={disabled || readOnly}
                 onClick={() => onSelect(m)}
-                className="flex min-h-14 w-full items-center justify-between gap-2.5 text-left disabled:opacity-50"
+                className={`flex min-h-14 w-full items-center justify-between gap-2.5 text-left ${disabled ? "opacity-50" : ""}`}
               >
                 <span className="flex min-w-0 items-center gap-2.5">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-xs font-medium text-muted-foreground">
@@ -50,9 +52,9 @@ export default function AbsenceSection({ members, disabled, onSelect }: AbsenceS
                       {label}
                     </span>
                   ) : (
-                    <span className="text-xs font-medium text-muted-foreground">사유 선택</span>
+                    <span className="text-xs font-medium text-muted-foreground">{readOnly ? "사유 없음" : "사유 선택"}</span>
                   )}
-                  <ChevronRight className="h-4 w-4 text-muted-foreground/70" />
+                  {!readOnly && <ChevronRight className="h-4 w-4 text-muted-foreground/70" />}
                 </span>
               </button>
             </li>

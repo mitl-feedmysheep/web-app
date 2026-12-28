@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Users, Loader2, HandHeart } from "lucide-react";
+import { Users, Loader2, HandHeart, ChevronDown, ChevronRight } from "lucide-react";
 import { groupsApi, departmentsApi } from "@/lib/api";
+import { todayKst } from "@/features/prayer/prayer-utils";
 import type { Group, GroupType } from "@/types";
 
 interface GroupLeaderInfo {
@@ -38,6 +39,7 @@ function GroupListPage() {
   const [groups, setGroups] = useState<Group[]>([]);
   const [allGroups, setAllGroups] = useState<GroupLeaderInfo[]>([]);
   const [loading, setLoading] = useState(true);
+  const [pastOpen, setPastOpen] = useState(false);
 
   useEffect(() => {
     const load = async () => {
@@ -66,6 +68,12 @@ function GroupListPage() {
       </div>
     );
   }
+
+  // 종료일 당일까지는 진행 중으로 본다 (종료일이 없으면 계속 진행 중)
+  const today = todayKst();
+  const isEnded = (group: Group) => !!group.endDate && group.endDate < today;
+  const currentGroups = groups.filter((group) => !isEnded(group));
+  const pastGroups = groups.filter(isEnded);
 
   return (
     <div className="space-y-4 px-4 py-6">
@@ -99,10 +107,10 @@ function GroupListPage() {
       )}
 
       <p className="text-sm text-muted-foreground">
-        나의 소그룹 {groups.length}개
+        나의 소그룹 {currentGroups.length}개
       </p>
 
-      {groups.map((group) => {
+      {currentGroups.map((group) => {
         const typeConfig = getGroupTypeConfig(group.type);
         return (
           <Card
@@ -146,12 +154,42 @@ function GroupListPage() {
         );
       })}
 
-      {groups.length === 0 && (
+      {currentGroups.length === 0 && (
         <div className="py-20 text-center">
           <Users className="mx-auto mb-3 h-10 w-10 text-muted-foreground/30" />
           <p className="text-sm text-muted-foreground">
             소속된 소그룹이 없어요
           </p>
+        </div>
+      )}
+
+      {pastGroups.length > 0 && (
+        <div>
+          <button
+            type="button"
+            aria-expanded={pastOpen}
+            onClick={() => setPastOpen((open) => !open)}
+            className="flex w-full items-center justify-between py-2 text-sm text-muted-foreground"
+          >
+            <span>지난 소그룹 {pastGroups.length}개</span>
+            <ChevronDown className={`h-4 w-4 transition-transform ${pastOpen ? "rotate-180" : ""}`} />
+          </button>
+          {pastOpen && (
+            <div className="mt-1 divide-y divide-border/60 rounded-xl border border-border/60 bg-card">
+              {pastGroups.map((group) => (
+                <button
+                  key={group.id}
+                  type="button"
+                  onClick={() => navigate(`/groups/${group.id}`)}
+                  className="flex w-full items-center gap-2 px-3.5 py-3 text-left text-sm text-muted-foreground"
+                >
+                  <span className="min-w-0 truncate">{group.name}</span>
+                  <span className="shrink-0 text-xs">· {group.endDate?.slice(0, 4)}년</span>
+                  <ChevronRight className="ml-auto h-4 w-4 shrink-0" />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>
