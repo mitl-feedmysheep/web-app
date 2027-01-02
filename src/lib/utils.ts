@@ -10,6 +10,11 @@ export function parseServerDateTime(iso: string): Date {
   return new Date(/[zZ]|[+-]\d{2}:?\d{2}$/.test(iso) ? iso : iso + "Z");
 }
 
+/** KST 기준 오늘 (YYYY-MM-DD). toISOString()은 UTC라 오전 9시 전에 어제가 나오므로 쓰지 말 것 */
+export function todayKst(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
+}
+
 export function formatDate(date: string | Date): string {
   const d = new Date(date);
   return d.toLocaleDateString("ko-KR", {

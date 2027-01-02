@@ -3,9 +3,10 @@ import { useParams, useNavigate, useNavigationType } from "react-router-dom";
 import { ArrowLeft, Loader2, Calendar, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { announcementsApi } from "@/lib/api";
 import type { AnnouncementItem } from "@/lib/api";
+import { parseServerDateTime } from "@/lib/utils";
 
 function formatDate(iso: string) {
-  const d = new Date(iso);
+  const d = parseServerDateTime(iso);
   return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
 }
 

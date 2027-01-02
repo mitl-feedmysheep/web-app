@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Cake, Loader2, MessageSquareHeart, Mail, Bell, BookUser, Megaphone, ChevronRight, BookMarked, Newspaper } from "lucide-react";
 import { membersApi, departmentsApi, messagesApi, notificationsApi, announcementsApi, readingApi, type AnnouncementItem } from "@/lib/api";
+import { parseServerDateTime } from "@/lib/utils";
 import type { User, HomeSummary } from "@/types";
 import WeeklySummaryCard from "./WeeklySummaryCard";
 import MyPrayerCard, { MyPrayerEmptyCard } from "./MyPrayerCard";
@@ -108,7 +109,7 @@ function HomePage() {
           sunday.setDate(monday.getDate() + 6);
           sunday.setHours(23, 59, 59, 999);
           const thisWeek = bulletins.find((b) => {
-            const created = new Date(b.createdAt);
+            const created = parseServerDateTime(b.createdAt);
             return created >= monday && created <= sunday;
           });
           setThisWeekBulletin(thisWeek ?? null);

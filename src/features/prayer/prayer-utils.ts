@@ -1,7 +1,6 @@
-/** KST 기준 오늘 (YYYY-MM-DD) */
-export function todayKst(): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
-}
+import { todayKst } from "@/lib/utils";
+
+export { todayKst };
 
 /** KST 기준 오늘부터 거슬러 n일 (오래된 날 → 오늘 순, YYYY-MM-DD) */
 export function lastKstDates(n: number): string[] {

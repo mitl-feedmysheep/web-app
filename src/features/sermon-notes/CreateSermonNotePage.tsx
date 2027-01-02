@@ -6,7 +6,7 @@ import { AutocompleteInput } from "@/components/AutocompleteInput";
 import { SermonNoteEditor } from "@/components/ui/sermon-note-editor";
 import { sermonNotesApi, ApiError } from "@/lib/api";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
+import { cn, todayKst } from "@/lib/utils";
 import type { JSONContent, Editor } from "@tiptap/react";
 
 function CreateSermonNotePage() {
@@ -15,10 +15,7 @@ function CreateSermonNotePage() {
   const isEdit = !!id;
 
   const [title, setTitle] = useState("");
-  const [sermonDate, setSermonDate] = useState(() => {
-    const now = new Date();
-    return now.toISOString().split("T")[0];
-  });
+  const [sermonDate, setSermonDate] = useState(todayKst);
   const [preacher, setPreacher] = useState("");
   const [serviceType, setServiceType] = useState("");
   const [scripture, setScripture] = useState("");
